@@ -1,17 +1,90 @@
 # Citizens uses these Minecraft account names as skin sources.
 # Add/remove usernames to change the random skin pool.
 skin-pool:
-  - Notch
-  - jeb_
-  - Dinnerbone
-  - Technoblade
-  - CaptainSparklez
-  - Dream
-  - Tubbo
-  - TommyInnit
+
+max-npcs: 50
+wander-interval-seconds: 4
+
+skin-pool:
+  - GladOmnivore860
+  - JakeH2009
+  - ImAPlant
+  - PrinceBunBun981
+  - Ethnzz
+  - Enviour
+  - Alondradmm
+  - KannWaDerWolf
+  - ItzDexter07
+  - AndrickBarra
+  - VenomTutu
+  - kiLe
+  - Falloutboi85
+  - Kyoumarth_
+  - Stagprince
+  - Infinatey
+  - Biobio2003
+  - dvnm
+  - OwaOwaPsycho
+  - Niko210
+  - BurntPigeon
+  - OBLISION
+  - U_B
+  - TheSad1sticDevil
+  - Chapanata
+  - Tajmon
+  - TimeFriendly
+  - Neveka
+  - Jurwan10
+  - DefinitelyHoney
+  - DontJudgeOk
+  - MugMugKing
+  - flowrams
+  - Wueschtii
+  - Jharrower
+  - kovrik337
+  - Levaii
+  - peachieclowne
+  - JabbitEnt
+  - Nonofire
+  - Bungees
+  - RedDrago1132
+  - SuperSammy1
+  - Bogoze
+  - GamefruitPulp
+  - DerGehasste
+  - CBoltMC
+  - MilesR
+  - kevciUU
+  - LettuceK
+  - NullCordX
+  - Slaein
+  - Shuzys
+  - OmgIsJorBear
+  - Martin___
+  - Krryzen
+  - KorysWater
+  - KoPPernikPizzasi
+  - Kimjaewoo0504
+  - hv9k
+  - Gruumpy
+  - fast_fire
+  - Sympations
+  - Suichirein
+  - Navkaran
+  - MightyDiamond
+  - Lunick
+  - LeapedBee
+  - Keeviee
+  - KASHIN_01
+  - HydroFlower4271
+  - Flattron
+  - ellSharK
+  - Zen1u5
+  - FASDA
+  - 67boy67
 
 # NPCs choose a new destination every few seconds.
 wander-interval-seconds: 4
 # Maximum NPC count per player command.
-max-npcs: 50
+max-npcs: 10000
 # NPCs are spawned and wander near the surface inside the selected X/Z region.
