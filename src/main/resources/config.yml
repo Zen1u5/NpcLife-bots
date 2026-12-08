@@ -1,0 +1,17 @@
+# Citizens uses these Minecraft account names as skin sources.
+# Add/remove usernames to change the random skin pool.
+skin-pool:
+  - Notch
+  - jeb_
+  - Dinnerbone
+  - Technoblade
+  - CaptainSparklez
+  - Dream
+  - Tubbo
+  - TommyInnit
+
+# NPCs choose a new destination every few seconds.
+wander-interval-seconds: 4
+# Maximum NPC count per player command.
+max-npcs: 50
+# NPCs are spawned and wander near the surface inside the selected X/Z region.

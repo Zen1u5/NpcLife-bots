@@ -1,0 +1,13 @@
+name: NPCLife
+version: 1.0.0
+main: com.npclife.NPCLife
+api-version: '1.21'
+depend: [Citizens]
+commands:
+  npclife:
+    description: Spawn wandering player-like NPCs in a selected area
+    usage: /npclife
+permissions:
+  npclife.admin:
+    description: Use NPCLife commands
+    default: op
