@@ -9,6 +9,10 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.Chest;
+import org.bukkit.block.Sign;
+import org.bukkit.block.data.Ageable;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.EntityType;
@@ -31,6 +35,8 @@ public final class NPCLife extends JavaPlugin implements Listener {
     private final Map<UUID, List<NPC>> npcGroups = new HashMap<>();
     private final Map<UUID, BukkitTask> wanderTasks = new HashMap<>();
     private final Set<UUID> paused = new HashSet<>();
+    private final Map<UUID, Long> nextInteraction = new HashMap<>();
+    private final Map<String, Long> signCooldowns = new HashMap<>();
 
     @Override
     public void onEnable() {
@@ -183,7 +189,11 @@ public final class NPCLife extends JavaPlugin implements Listener {
             String name = randomName();
             NPC npc = CitizensAPI.getNPCRegistry().createNPC(EntityType.PLAYER, name);
             String skin = skins.get(ThreadLocalRandom.current().nextInt(skins.size()));
-            npc.getOrAddTrait(SkinTrait.class).setSkinName(skin);
+            SkinTrait skinTrait = npc.getOrAddTrait(SkinTrait.class);
+            skinTrait.setFetchDefaultSkin(false);
+            skinTrait.setShouldUpdateSkins(false);
+            skinTrait.setSkinName(skin, true);
+            npc.data().setPersistent(NPC.Metadata.REMOVE_FROM_TABLIST, false);
 
             Location spawn = randomSurfaceLocation(selection);
             if (spawn != null && npc.spawn(spawn)) {
@@ -210,9 +220,102 @@ public final class NPCLife extends JavaPlugin implements Listener {
                     Location destination = randomSurfaceLocation(selections.get(owner));
                     if (destination != null) npc.getNavigator().setTarget(destination);
                 }
+                if (getConfig().getBoolean("interactions-enabled", true)) {
+                    performWorldInteraction(npc);
+                }
             }
         }, 1L, interval);
         wanderTasks.put(owner, task);
+    }
+
+
+    // NPCs can tend mature crops, store gathered items in nearby chests,
+    // and read nearby signs aloud as simple in-world messages.
+    private void performWorldInteraction(NPC npc) {
+        if (!(npc.getEntity() instanceof Player citizen)) return;
+        long now = System.currentTimeMillis();
+        long interval = Math.max(2, getConfig().getLong("interaction-interval-seconds", 8)) * 1000L;
+        if (now < nextInteraction.getOrDefault(npc.getUniqueId(), 0L)) return;
+        Location origin = citizen.getLocation();
+        World world = origin.getWorld();
+        if (world == null) return;
+
+        for (int x = -2; x <= 2; x++) {
+            for (int y = -1; y <= 1; y++) {
+                for (int z = -2; z <= 2; z++) {
+                    Block block = world.getBlockAt(origin.getBlockX() + x,
+                            origin.getBlockY() + y, origin.getBlockZ() + z);
+                    if (!(block.getBlockData() instanceof Ageable crop)
+                            || crop.getAge() < crop.getMaximumAge()) continue;
+                    Material harvest = switch (block.getType()) {
+                        case WHEAT -> Material.WHEAT;
+                        case CARROTS -> Material.CARROT;
+                        case POTATOES -> Material.POTATO;
+                        case BEETROOTS -> Material.BEETROOT;
+                        case NETHER_WART -> Material.NETHER_WART;
+                        default -> null;
+                    };
+                    if (harvest == null) continue;
+                    crop.setAge(0);
+                    block.setBlockData(crop);
+                    citizen.getInventory().addItem(new ItemStack(harvest, 1));
+                    citizen.swingMainHand();
+                    nextInteraction.put(npc.getUniqueId(), now + interval);
+                    return;
+                }
+            }
+        }
+
+        if (!citizen.getInventory().isEmpty()) {
+            for (int x = -3; x <= 3; x++) {
+                for (int y = -2; y <= 2; y++) {
+                    for (int z = -3; z <= 3; z++) {
+                        Block block = world.getBlockAt(origin.getBlockX() + x,
+                                origin.getBlockY() + y, origin.getBlockZ() + z);
+                        if (!(block.getState() instanceof Chest chest)) continue;
+                        Inventory storage = chest.getBlockInventory();
+                        boolean moved = false;
+                        for (int slot = 0; slot < citizen.getInventory().getStorageContents().length; slot++) {
+                            ItemStack item = citizen.getInventory().getItem(slot);
+                            if (item == null || item.getType().isAir()) continue;
+                            Map<Integer, ItemStack> leftover = storage.addItem(item.clone());
+                            if (leftover.isEmpty()) {
+                                citizen.getInventory().setItem(slot, null);
+                                moved = true;
+                            } else if (leftover.size() == 1) {
+                                citizen.getInventory().setItem(slot, leftover.values().iterator().next());
+                                moved = true;
+                            }
+                        }
+                        if (moved) {
+                            citizen.swingMainHand();
+                            nextInteraction.put(npc.getUniqueId(), now + interval);
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+
+        for (int x = -3; x <= 3; x++) {
+            for (int y = -2; y <= 2; y++) {
+                for (int z = -3; z <= 3; z++) {
+                    Block block = world.getBlockAt(origin.getBlockX() + x,
+                            origin.getBlockY() + y, origin.getBlockZ() + z);
+                    if (!(block.getState() instanceof Sign sign)) continue;
+                    String key = world.getUID() + ":" + block.getX() + ":" + block.getY() + ":" + block.getZ();
+                    if (now < signCooldowns.getOrDefault(key, 0L)) continue;
+                    for (int line = 0; line < 4; line++) {
+                        String message = ChatColor.stripColor(sign.getLine(line)).trim();
+                        if (message.isEmpty()) continue;
+                        Bukkit.broadcastMessage(ChatColor.GRAY + "[" + npc.getName() + "] " + message);
+                        signCooldowns.put(key, now + 30000L);
+                        nextInteraction.put(npc.getUniqueId(), now + interval);
+                        return;
+                    }
+                }
+            }
+        }
     }
 
     private Location randomSurfaceLocation(Selection selection) {
