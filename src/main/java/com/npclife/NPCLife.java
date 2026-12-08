@@ -178,37 +178,30 @@ public final class NPCLife extends JavaPlugin implements Listener {
             return;
         }
 
-        List<String> skins = getConfig().getStringList("skin-pool");
+        List<String> skins = new ArrayList<>(getConfig().getStringList("skin-pool"));
         if (skins.isEmpty()) {
             player.sendMessage(ChatColor.RED + "Your skin-pool in config.yml is empty.");
             return;
         }
 
+        // Shuffle once per batch so every NPC gets a different skin until the pool cycles.
+        Collections.shuffle(skins);
         List<NPC> group = new ArrayList<>();
         for (int i = 0; i < amount; i++) {
             String name = randomName();
             NPC npc = CitizensAPI.getNPCRegistry().createNPC(EntityType.PLAYER, name);
-            String skin = skins.get(ThreadLocalRandom.current().nextInt(skins.size()));
-            SkinTrait skinTrait = npc.getOrAddTrait(SkinTrait.class);
-            skinTrait.setFetchDefaultSkin(true);
-            skinTrait.setShouldUpdateSkins(true);
-            skinTrait.setSkinName(skin, true);
+            String skin = skins.get(i % skins.size());
             npc.data().setPersistent(NPC.Metadata.REMOVE_FROM_TABLIST, false);
 
             Location spawn = randomSurfaceLocation(selection);
             if (spawn != null && npc.spawn(spawn)) {
                 npc.setProtected(true);
                 group.add(npc);
-                // Citizens skin fetching can finish after the NPC is created.
-                // Re-apply the selected random profile after spawn so the skin is refreshed.
-                Bukkit.getScheduler().runTaskLater(this, () -> {
-                    if (npc.isSpawned()) {
-                        SkinTrait refreshedSkin = npc.getOrAddTrait(SkinTrait.class);
-                        refreshedSkin.setFetchDefaultSkin(true);
-                        refreshedSkin.setShouldUpdateSkins(true);
-                        refreshedSkin.setSkinName(skin, true);
-                    }
-                }, 20L);
+                // Apply the chosen profile after spawn; do not repeatedly re-fetch it.
+                SkinTrait skinTrait = npc.getOrAddTrait(SkinTrait.class);
+                skinTrait.setFetchDefaultSkin(true);
+                skinTrait.setShouldUpdateSkins(true);
+                skinTrait.setSkinName(skin, true);
             } else {
                 CitizensAPI.getNPCRegistry().deregister(npc);
             }
