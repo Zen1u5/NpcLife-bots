@@ -77,6 +77,26 @@ skin-pool:
   - Zen1u5
   - FASDA
   - 67boy67
+  - Notch
+  - jeb_
+  - Dinnerbone
+  - Technoblade
+  - Dream
+  - GeorgeNotFound
+  - Sapnap
+  - CaptainSparklez
+  - TommyInnit
+  - Tubbo
+  - Ranboo
+  - Philza
+  - Grian
+  - MumboJumbo
+  - GoodTimesWithScar
+  - Smallishbeans
+  - LDShadowLady
+  - EthosLab
+  - Smajor1995
+  - TheOrionSound
 
 # Maximum NPCs per spawn command (very high values can lag a server).
 max-npcs: 10000

@@ -199,6 +199,16 @@ public final class NPCLife extends JavaPlugin implements Listener {
             if (spawn != null && npc.spawn(spawn)) {
                 npc.setProtected(true);
                 group.add(npc);
+                // Citizens skin fetching can finish after the NPC is created.
+                // Re-apply the selected random profile after spawn so the skin is refreshed.
+                Bukkit.getScheduler().runTaskLater(this, () -> {
+                    if (npc.isSpawned()) {
+                        SkinTrait refreshedSkin = npc.getOrAddTrait(SkinTrait.class);
+                        refreshedSkin.setFetchDefaultSkin(true);
+                        refreshedSkin.setShouldUpdateSkins(true);
+                        refreshedSkin.setSkinName(skin, true);
+                    }
+                }, 20L);
             } else {
                 CitizensAPI.getNPCRegistry().deregister(npc);
             }
